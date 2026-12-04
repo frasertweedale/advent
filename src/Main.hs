@@ -4,6 +4,7 @@ import System.Exit (die)
 import Text.Read (readMaybe)
 
 import qualified Y2023
+import qualified Y2026
 
 firstYear :: Int
 firstYear = 2023
@@ -11,6 +12,9 @@ firstYear = 2023
 years :: [[[IO ()]]]
 years =
   [ Y2023.days
+  , []
+  , []
+  , Y2026.days
   ]
 
 main :: IO ()
