@@ -6,16 +6,18 @@ import Data.Tuple (swap)
 import qualified Util.Map as Map
 
 solutions :: [IO ()]
-solutions = [s]
+solutions = [s Desc, s Asc]
 
-s :: IO ()
-s = getContents >>= print . go . lines
+data SortOrder = Asc | Desc
 
-go =
+s :: SortOrder -> IO ()
+s order = getContents >>= print . go order . lines
+
+go order =
   (product :: [Int] -> Int)
   . fmap (read . snd)
   . take 3
-  . reverse
+  . (case order of Asc -> id ; Desc -> reverse)
   . sort
   . fmap swap
   . Map.toList
