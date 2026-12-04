@@ -1,14 +1,13 @@
 module Y2026.D03 (solutions) where
 
-import Data.List.NonEmpty (groupWith, toList)
 import Util.Map (Map)
 import qualified Util.Map as Map
 
 solutions :: [IO ()]
-solutions = [s1]
+solutions = [s test1, s test2]
 
-s1 :: IO ()
-s1 = getContents >>= print . countSquares . lines
+s :: ((Loc, Loc) -> Bool) -> IO ()
+s test = getContents >>= print . countSquares test . lines
 
 type Loc = (Int, Int) -- ^ (y, x)
 
@@ -22,31 +21,47 @@ addCell y (x, c) m
   | c == '#'  = Map.insert (y, x) () m
   | otherwise = m
 
-countSquares :: [String] -> Int
-countSquares = go . foldr addLine Map.empty . zip [0..]
+countSquares :: ((Loc,Loc) -> Bool) -> [String] -> Int
+countSquares test = go . foldr addLine Map.empty . zip [0..]
   where
   go m =
     sum
-    $ fmap (checkSpan m)
-    $ groupWith fst (Map.keys m) >>= (spans . toList)
+    $ fmap (checkSquare test m)
+    $ spans
+    $ Map.keys m
 
 spans :: [a] -> [(a, a)]
 spans [] = []
 spans (h:t) = fmap (h,) t <> spans t
 
+-- | Edge horizontal only
+--
+test1 :: (Loc, Loc) -> Bool
+test1 = (\((y1,_),(y2,_)) -> y2 == y1)
+
+-- | Edge angle in interval (3π/2,2π]
+--
+test2 :: (Loc, Loc) -> Bool
+test2 = (\((y1,x1),(y2,x2)) -> y2 >= y1 && x2 > x1)
+
 -- | Check whether there is a square with the given
--- span as its top edge.
+-- span as its "top" (horizonal) or "upper-right" edge.
 --
--- It is assumed that the span locations given are in
--- the tree, so we only need to check the remaining 2
--- coords.
+-- The predicate checks candidacy, e.g. to exclude
+-- particular rotations.
 --
-checkSpan :: Trees -> (Loc, Loc) -> Int
-checkSpan m ((y1,x1),(y2,x2))
-  | y1 == y2
-  , Map.member (y1 + d, x1) m
-  , Map.member (y1 + d, x2) m
+-- The given locations are assumed to be in the map,
+-- so we only need to calculate and check for the
+-- two remaining locations.
+--
+checkSquare :: ((Loc, Loc) -> Bool) -> Trees -> (Loc, Loc) -> Int
+checkSquare test m locs@((y1,x1),(y2,x2))
+  | test locs
+  , Map.member (y1 + dx, x1 - dy) m
+  , Map.member (y2 + dx, x2 - dy) m
   = 1
   | otherwise
   = 0
-  where d = x2 - x1
+  where
+    dx = x2 - x1
+    dy = y2 - y1
