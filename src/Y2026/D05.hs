@@ -1,16 +1,15 @@
 module Y2026.D05 (solutions) where
 
-import Data.List
 import Data.Maybe (fromJust)
 
+import Util.Map as Map
 import Util.Parser
 
 solutions :: [IO ()]
-solutions = [s]
+solutions = [s (< 3), s (const True)]
 
 data Op
-  = NoOp
-  | Push Int
+  = Push Int
   | Mul Int
   | Div Int
   | Subst Int Int
@@ -20,7 +19,6 @@ data Op
 
 applyOp :: Op -> Int -> Int
 applyOp = \case
-  NoOp        -> id
   Push d      -> \n -> n * 10 + d
   Mul m       -> (* m)
   Div m       -> (`div` m)
@@ -28,15 +26,25 @@ applyOp = \case
   Oct         -> toOct
   Bksp        -> (`div` 10)
 
-s :: IO ()
-s =
+s :: (Int -> Bool) -> IO ()
+s test =
   print
   . sum
-  . nub
-  . fmap (\(op1,op2,op3) -> (applyOp op3 . applyOp op2 . applyOp op1 $ 0))
-  . (\l -> let l' = NoOp:l in (,,) <$> l' <*> l' <*> l')
+  . Map.keys
+  . go test 0 (Map.insert 0 () Map.empty)
   . fmap parse . words
   =<< getContents
+
+go :: (Int -> Bool) -> Int -> Map Int () -> [Op] -> Map Int ()
+go test i m _ | not (test i) = m
+go test i m ops
+  | all (`member` m) newKeys
+  = m
+  | otherwise
+  = go test (i + 1) (foldr (\k -> Map.insert k ()) m newKeys) ops
+  where
+    newKeys = filter (< 10000) $ fmap applyOp ops <*> Map.keys m
+
 
 parse :: String -> Op
 parse = fst . fromJust . runParser (char '[' *> parseOp <* char ']')
