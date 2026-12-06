@@ -45,6 +45,7 @@ executable advent
     other-modules:
       Util.Map
       Util.Parser
+      Y2026.D06
       Y2026.D05
       Y2026.D04
       Y2026.D03
