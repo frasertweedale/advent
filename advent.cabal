@@ -78,3 +78,4 @@ executable advent
       Y2023
     build-depends:
       base >= 4.16
+      , bytestring
