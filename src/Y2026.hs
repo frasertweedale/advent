@@ -1,5 +1,6 @@
 module Y2026 (days) where
 
+import qualified Y2026.D09
 import qualified Y2026.D08
 import qualified Y2026.D07
 import qualified Y2026.D06
@@ -12,6 +13,7 @@ import qualified Y2026.D01
 days :: [[IO ()]]
 days = reverse $ drop 1
   [ []  -- simplify editing;
+  , Y2026.D09.solutions
   , Y2026.D08.solutions
   , Y2026.D07.solutions
   , Y2026.D06.solutions
