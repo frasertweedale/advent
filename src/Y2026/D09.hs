@@ -1,5 +1,7 @@
 module Y2026.D09 (solutions) where
 
+import Data.List (intersect)
+
 import Util.Map as Map
 
 solutions :: [IO ()]
@@ -46,48 +48,35 @@ data Vibe = Yeah | Nah | Hmm
 resolvePass :: Map (Int, Int) Cell -> [((Int,Int), Cell)]
 resolvePass m = foldMap step $ Map.toList m
   where
-    step (loc@(y,x), v) = case v of
-      Damaged ->
-        let
-          ok :: [Cell] -> Maybe Cell -> Vibe
-          ok valid = maybe Nah vibeCheck
-            where
-              vibeCheck Damaged             = Hmm
-              vibeCheck c | c `elem` valid  = Yeah
-              vibeCheck _                   = Nah
+    step (loc, c) = case (c, candidates m loc) of
+      (Damaged, l@[_])  -> (loc,) <$> l
+      _                 -> []
 
-          u = ok [UD, LD, RD] $ Map.lookup (y - 1, x    ) m
-          d = ok [UD, LU, RU] $ Map.lookup (y + 1, x    ) m
-          l = ok [LR, RU, RD] $ Map.lookup (y,     x - 1) m
-          r = ok [LR, LU, LD] $ Map.lookup (y,     x + 1) m
-        in
-          if length (filter (== Yeah) [u,d,l,r]) == 2
-             || length (filter (== Nah) [u,d,l,r]) == 2
-          then
-            case (u, d, l, r) of
-              (Yeah, Yeah, _,    _   ) -> [(loc, UD)]
-              (_,    _,    Nah,  Nah ) -> [(loc, UD)]
+-- | Find what the given cell could be by examining its neighbours
+--
+-- The actual value of the given cell is disregarded.
+--
+candidates :: Map (Int,Int) Cell -> (Int,Int) -> [Cell]
+candidates m (y,x) = foldr1 intersect [u, d, l, r]
+  where
+    ok
+      :: [Cell]       -- ^ cells that are valid connected neighbours
+      -> [Cell]       -- ^ types that this cell could be if connected to neighbour
+      -> Maybe Cell   -- ^ the neighbour (or Nothing if at edge)
+      -> [Cell]       -- ^ the types that this cell could be
+    allCands = [UD, LU, RU, LD, RD, LR]
+    ok valid cands look = case look of
+      Nothing           -> cands'  -- same as obstruction
+      Just Obstruction  -> cands'
+      Just Damaged      -> allCands
+      Just c            -> if c `elem` valid then cands else cands'
+      where
+        cands' = filter (`notElem` cands) allCands
 
-              (Yeah, _,    Yeah, _   ) -> [(loc, LU)]
-              (_,    Nah,  _,    Nah ) -> [(loc, LU)]
-
-              (Yeah, _,    _,    Yeah) -> [(loc, RU)]
-              (_,    Nah,  Nah,  _   ) -> [(loc, RU)]
-
-              (_,    Yeah, Yeah, _   ) -> [(loc, LD)]
-              (Nah,  _,    _,    Nah ) -> [(loc, LD)]
-
-              (_,    Yeah, _,    Yeah) -> [(loc, RD)]
-              (Nah,  _,    Nah,  _   ) -> [(loc, RD)]
-
-              (_,    _,    Yeah, Yeah) -> [(loc, LR)]
-              (Nah,  Nah,  _,    _   ) -> [(loc, LR)]
-
-              _                           -> []
-          else
-            []
-
-      _ -> []
+    u = ok [UD, LD, RD] [UD, LU, RU] $ Map.lookup (y - 1, x    ) m
+    d = ok [UD, LU, RU] [UD, LD, RD] $ Map.lookup (y + 1, x    ) m
+    l = ok [LR, RU, RD] [LR, LU, LD] $ Map.lookup (y,     x - 1) m
+    r = ok [LR, LU, LD] [LR, RU, RD] $ Map.lookup (y,     x + 1) m
 
 
 data Cell
