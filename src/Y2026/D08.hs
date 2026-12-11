@@ -61,15 +61,24 @@ nSteps limit seed =
     go 0
 
 fill :: Int -> String -> IO B.ByteString
-fill limit seed = B.create w $ \ptr -> do
+fill limit seed = B.create bufferLen $ \ptr -> do
   for_ (zip [0..] seed) (\(i,c) -> poke (ptr `plusPtr` i) (B.c2w c))
 
-  for_ [1..nSteps w seed] $ \i -> do
+  for_ [1..steps] $ \i -> do
     let n = lengthForSteps seed (i - 1) -- current length
     B.c_reverse (ptr `plusPtr` n) (ptr `plusPtr` (i - 1)) (fromIntegral i)
 
   where
+    -- minimum width containing windows for reading password
     w = nSteps limit seed * 2 - 1
+
+    -- num steps required to generate all windows
+    steps = nSteps w seed
+
+    -- length of buffer needed to contain all windows
+    bufferLen = lengthForSteps seed steps
+
+
 
 sample :: String -> Int -> Int -> B.ByteString -> B.ByteString
 sample seed off len s = foldMap r [0..nSteps (off + len) seed]
